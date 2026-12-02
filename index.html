@@ -117,6 +117,8 @@ footer{padding:2rem 0 3rem;color:var(--muted);font-size:.85rem;border-top:1px so
 
 /* reveal: only hidden when JS is on, so the page reads fine without it */
 .js .rv{opacity:0;transform:translateY(34px)}
+.js h2.mk{overflow:hidden;padding-bottom:.12em}
+.js h2.mk>span{display:block}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}.mq .track{animation:none}.js .rv{opacity:1;transform:none}.statement .w{opacity:1}
 }
@@ -124,7 +126,8 @@ footer{padding:2rem 0 3rem;color:var(--muted);font-size:.85rem;border-top:1px so
 @media (max-width:700px){
   section{padding:3.5rem 0}
   h2{margin-bottom:1.5rem}
-  .statement{font-weight:500;font-size:1.2rem;line-height:1.5;letter-spacing:0}
+  .statement{font-weight:600;font-size:1.2rem;line-height:1.5;letter-spacing:0}
+  .js .rv{transform:translateY(22px)}
   .svc .r{padding:1.1rem 0}
   .svc h3{font-size:1.2rem}
   .pc{min-height:0;padding:1.3rem;gap:1.2rem}
@@ -299,11 +302,37 @@ footer{padding:2rem 0 3rem;color:var(--muted);font-size:.85rem;border-top:1px so
 
   if(hasG && !reduce){
     gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ignoreMobileResize:true});
     gsap.from('.hero h1 .l span',{yPercent:110,duration:1.1,ease:'power4.out',stagger:.12,delay:.15});
     gsap.from('.hero .sub,.hero .tags,.hero .hint',{opacity:0,y:20,duration:.9,ease:'power2.out',stagger:.12,delay:.7});
+
+    /* section headings slide up from behind a mask */
+    document.querySelectorAll('section h2').forEach(function(h){
+      h.classList.remove('rv');h.classList.add('mk');
+      var sp=document.createElement('span');while(h.firstChild){sp.appendChild(h.firstChild);}h.appendChild(sp);
+      gsap.from(sp,{yPercent:110,duration:1,ease:'power4.out',scrollTrigger:{trigger:h,start:'top 90%',once:true}});
+    });
+
+    /* list rows and project cards appear one after another */
+    ScrollTrigger.batch('.svc li.rv, .pc.rv',{start:'top 90%',once:true,
+      onEnter:function(b){gsap.to(b,{opacity:1,y:0,duration:.8,ease:'power3.out',stagger:.1,overwrite:true});}});
+    /* everything else that fades in */
     document.querySelectorAll('.rv').forEach(function(el){
-      gsap.to(el,{opacity:1,y:0,duration:.9,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 88%'}});});
-    ScrollTrigger.create({trigger:st,start:'top 80%',end:'bottom 45%',scrub:true,onUpdate:function(s){var n=Math.round(s.progress*ws.length);ws.forEach(function(w,i){w.classList.toggle('on',i<n);});}});
+      if(el.matches('.svc li, .pc')){return;}
+      gsap.to(el,{opacity:1,y:0,duration:.9,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 90%',once:true}});});
+
+    /* statement: word by word, shorter scroll distance on phones */
+    var mm=gsap.matchMedia();
+    function lit(s){var n=Math.round(s.progress*ws.length);ws.forEach(function(w,i){w.classList.toggle('on',i<n);});}
+    mm.add('(max-width: 700px)',function(){
+      ScrollTrigger.create({trigger:st,start:'top 85%',end:'bottom 62%',scrub:true,onUpdate:lit});});
+    mm.add('(min-width: 701px)',function(){
+      ScrollTrigger.create({trigger:st,start:'top 80%',end:'bottom 45%',scrub:true,onUpdate:lit});});
+
+    /* fonts and images change the layout, so measure again when they are ready */
+    function again(){ScrollTrigger.refresh();}
+    if(document.fonts&&document.fonts.ready){document.fonts.ready.then(again);}
+    window.addEventListener('load',again);
   }else{ws.forEach(function(w){w.classList.add('on');});}
 })();
 </script>
